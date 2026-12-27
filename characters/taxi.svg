@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 130">
+<rect x="96" y="8" width="48" height="20" rx="5" fill="#fff" stroke="#4a2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><text x="120" y="23" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#4a2b2b">TAXI</text>
+<path d="M45 70L68 30Q72 26 80 26H162Q170 26 175 32L198 70Z" fill="#ffd45c" stroke="#4a2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M62 66L78 36H116V66ZM126 36H160L181 66H126Z" fill="#cfeaff" stroke="#4a2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="12" y="66" width="216" height="42" rx="18" fill="#ffd45c" stroke="#4a2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M22 86H218" stroke="#4a2b2b" stroke-width="7" stroke-dasharray="9 9"/>
+<circle cx="62" cy="108" r="17" fill="#4a2b2b"/><circle cx="62" cy="108" r="6" fill="#dfe6ee"/>
+<circle cx="178" cy="108" r="17" fill="#4a2b2b"/><circle cx="178" cy="108" r="6" fill="#dfe6ee"/>
+<circle cx="220" cy="78" r="6" fill="#fff" stroke="#4a2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>
