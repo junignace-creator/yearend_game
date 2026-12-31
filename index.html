@@ -214,17 +214,42 @@ function wish() {
   window.tuneEnding?.(true);
   clearInterval(party);
   party = setInterval(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * .5), 600);
-  show(`<h2>One wish for 2027</h2><input id="wish" placeholder="Type one wish for 2027" maxlength="80" autocomplete="off">
+  show(`${plush("enter")}<div class="bubble" id="say">Make it a good one. I'm listening. 👀</div>
+    <h2>One wish for 2027</h2><input id="wish" placeholder="Type one wish for 2027" maxlength="80" autocomplete="off">
     <button id="seal">Seal my wish</button>`);
+  $(".plush").style.width = "150px";
   $("#seal").onclick = () => {
     const w = $("#wish").value.trim();
     if (!w) return $("#wish").focus();
-    clearInterval(party);
-    show(`${plush()}<h2>Sealed 💌</h2><p id="w"></p><p>Screenshot this. We'll open it next December.</p><p><b>Cinnamoroll:</b> "Fine. Happy New Year. Now hug me."</p><button class="soft" id="again">Play again</button>`);
-    mood("happy love");
-    $("#w").textContent = `“${w}”`;
-    $("#again").onclick = title;
+    lastHug(w);
   };
+}
+// the game ends the way it began, with a hug
+function lastHug(w) {
+  show(`${plush()}<div class="bubble" id="say">Sealed 💌 I'll keep it safe for you.<br>Now... one more hug?</div><p id="w"></p>
+    <button id="hug">🤗 Hold to hug</button><button class="soft" id="again" hidden>Play again</button>`);
+  $("#w").textContent = `“${w}”`;
+  const p = $(".plush"), h = $("#hug"), say = $("#say");
+  let t, size = 190, done = false;
+  p.style.width = size + "px"; mood("happy");
+  const stop = () => { clearInterval(t); if (!done && size > 190) { size = 190; p.style.width = "190px"; mood("sad"); say.textContent = "Nooo, don't let go yet."; } };
+  h.onpointerdown = e => {
+    e.preventDefault(); clearInterval(t); mood("hugging love");
+    t = setInterval(() => {
+      size += 4; p.style.width = size + "px";
+      say.textContent = size < 225 ? "Mmm. That's the one." : "Stay a little longer...";
+      if (size >= 270) {
+        done = true; clearInterval(t); mood("happy love");
+        say.innerHTML = "Happy New Year, babyyy.<br>See you in 2027. 💙";
+        h.remove(); $("#again").hidden = false;
+        burst(innerWidth / 2, innerHeight / 3);
+        $("#w").insertAdjacentHTML("afterend", "<p><small>Screenshot this. We'll open it next December.</small></p>");
+      }
+    }, 70);
+  };
+  h.onpointerup = h.onpointercancel = h.onpointerleave = stop;
+  h.oncontextmenu = e => e.preventDefault();
+  $("#again").onclick = title;
 }
 
 // fireworks
@@ -2293,8 +2318,11 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   .presents button{font-size:44px;padding:10px 16px;border-radius:18px}
   .first{width:100%;flex:none;background:#fff;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:600}
   .first img{max-width:100%;max-height:38vh;object-fit:contain;border-radius:8px}
-  .lock{display:grid;grid-template-columns:repeat(4,62px);gap:8px;flex:none}
-  .lock i{font-style:normal;font-size:32px;height:62px;display:grid;place-items:center;background:#fff;border-radius:16px;border:3px solid #a9d8ff}
+  .lock{display:grid;grid-template-columns:repeat(6,44px);gap:6px;flex:none}
+  .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;flex:none}
+  .keys button{height:58px;min-height:0;margin:0;padding:2px;font-size:12px;line-height:1.15;border-radius:14px}
+  .keys b{display:block;font-size:24px}
+  .lock i{font-style:normal;font-size:24px;height:44px;display:grid;place-items:center;background:#fff;border-radius:16px;border:3px solid #a9d8ff}
 </style>`);
 
 SIDE.push(
@@ -2496,24 +2524,50 @@ function firsts() {
   $("#next").onclick = () => { if (i < CARDS.length - 1) { i++; draw(); } else unlock(); };
   draw();
 }
+// the last test: one clue per month, pick the keepsake that matches
 function unlock() {
   header("Our 2026", "🕚 11:59 PM");
-  const KEEP = ["💵", "🍫", "🍰", "🎓", "⭐", "🐚", "🧥", "🥳", "🎟️", "🌹", "☕", "🌟"];
-  show(`<h2>Unlock 2026</h2><p id="msg">Tap your twelve keepsakes into the lock.</p><div class="lock">${KEEP.map(() => `<i></i>`).join("")}</div><button id="put">🔑 Add keepsake</button><button id="next" hidden></button>`);
-  const slots = stage.querySelectorAll(".lock i"), msg = $("#msg");
-  let n = 0;
-  $("#put").onclick = () => {
-    slots[n].textContent = KEEP[n]; n++;
-    if (n < KEEP.length) return;
-    $("#put").hidden = true; burst(innerWidth / 2, innerHeight / 3);
+  const KEEP = [
+    ["💵", "₱1,000", "We paid this much just to get home."],
+    ["🍫", "Chocolate", "I waited at arrivals with flowers and this."],
+    ["🍰", "Cake", "My first ever birthday one, and you were there."],
+    ["🎓", "Little cap", "For the choice you never made me rush."],
+    ["⭐", "Gold star", "What I deserved after my proposal defense."],
+    ["🐚", "Seashell", "Something from your Bicol trip... without me. Huhu."],
+    ["🧥", "Jacket", "We matched on our first out-of-town trip."],
+    ["🥳", "Party hat", "We celebrated my ate, and you danced with my family."],
+    ["🎟️", "Someday ticket", "For the place I promise to take you."],
+    ["🌹", "Pink rose", "A surprise for you at our anniversary dinner."],
+    ["☕", "Date card", "Our usual days, which are my favorite ones."],
+    ["🌟", "Xmas star", "Our first one of these, together with your family."]
+  ];
+  const TEASE = ["Babyyy, were you even there? 👀", "Nope. I'm telling on you.", "Think harder. I'm waiting for my hug.", "So close. Not really."];
+  show(`<h2>Unlock 2026</h2><div class="lock">${KEEP.map(() => `<i></i>`).join("")}</div>
+    <div class="bubble" id="clue" aria-live="polite"></div>
+    <div class="keys">${[...KEEP.keys()].sort(() => Math.random() - .5).map(k => `<button class="soft" data-k="${k}"><b>${KEEP[k][0]}</b>${KEEP[k][1]}</button>`).join("")}</div>`);
+  const slots = stage.querySelectorAll(".lock i"), clue = $("#clue"), keys = $(".keys");
+  let n = 0, miss = 0;
+  const ask = () => clue.innerHTML = `<span><small>Clue ${n + 1} of 12</small><br>${KEEP[n][2]}</span>`;
+  keys.onclick = e => {
+    const b = e.target.closest("button");
+    if (!b || n >= KEEP.length) return;
+    if (+b.dataset.k !== n) {
+      clue.innerHTML = `<span><small>${TEASE[miss++ % TEASE.length]}</small><br>${KEEP[n][2]}</span>`;
+      b.animate([{ translate: "-7px" }, { translate: "7px" }, { translate: "0" }], { duration: 250 });
+      return;
+    }
+    slots[n].textContent = KEEP[n][0]; b.style.visibility = "hidden"; n++;
+    if (n < KEEP.length) return ask();
+    keys.remove(); burst(innerWidth / 2, innerHeight / 3);
     let c = 3;
-    msg.textContent = "Unlocked! 🔓";
+    clue.innerHTML = "<span>Unlocked! 🔓</span>";
     const t = setInterval(() => {
-      if (!msg.isConnected) return clearInterval(t);
+      if (!clue.isConnected) return clearInterval(t);
       if (c === 0) { clearInterval(t); return ending(); }
-      msg.innerHTML = `<b style="font-size:40px">${c--}</b>`;
+      clue.innerHTML = `<b style="font-size:40px">${c--}</b>`;
     }, 1000);
   };
+  ask();
 }
 </script>
 <script>
