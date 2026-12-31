@@ -146,6 +146,8 @@ const mood = m => {
 };
 
 function title() {
+  window.clearScene?.();
+  window.tuneEnding?.(false);
   header("Escape the Year", "🕚 11:55 PM");
   show(`<h1>Escape the Year</h1><p>2026 is locked.<br>Someone very big is waiting for you.</p><button id="go">Open</button>`);
   $("#go").onclick = () => intro(0);
@@ -208,6 +210,8 @@ function ending() {
 }
 function wish() {
   header("Happy New Year 🎆", "🕛 12:00 AM");
+  lanterns();
+  window.tuneEnding?.(true);
   clearInterval(party);
   party = setInterval(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * .5), 600);
   show(`<h2>One wish for 2027</h2><input id="wish" placeholder="Type one wish for 2027" maxlength="80" autocomplete="off">
@@ -2525,7 +2529,13 @@ function unlock() {
     [41, 57, 60, [81, 1], [84, 1], [81, 1]], [48, 60, 64, [79, 2], [76, 1]], [38, 57, 62, [77, 1], [81, 1], [77, 1]], [43, 59, 62, [79, 3]],
     [45, 60, 64, [84, 2], [83, 1]], [41, 57, 60, [81, 2], [77, 1]], [43, 59, 62, [76, 1], [74, 1], [71, 1]], [48, 60, 64, [72, 3]]
   ];
+  const ENDING = [
+    [41, 57, 60, [81, 1.5], [84, 1.5]], [40, 55, 60, [79, 3]], [38, 57, 62, [77, 1.5], [81, 1.5]], [46, 58, 62, [74, 2], [77, 1]],
+    [41, 57, 60, [81, 1.5], [86, 1.5]], [48, 55, 64, [84, 3]], [46, 58, 62, [82, 1], [81, 1], [79, 1]], [41, 57, 60, [77, 3]]
+  ];
+  let song = BARS, beat = BEAT;
   let out, bar = 0, at = 0, timer, off = false;
+  window.tuneEnding = on => { const next = on ? ENDING : BARS; if (next !== song) { song = next; beat = on ? .64 : BEAT; bar = 0; } };
   const note = (n, when, len, vol) => {
     const g = audio.createGain();
     g.gain.setValueAtTime(0, when);
@@ -2541,12 +2551,12 @@ function unlock() {
   const schedule = () => {
     if (at < audio.currentTime) at = audio.currentTime + .1;
     while (at < audio.currentTime + 1) {
-      const [bass, c1, c2, ...melody] = BARS[bar++ % BARS.length];
-      note(bass, at, BEAT * 3, .16);
-      [1, 2].forEach(k => { note(c1, at + BEAT * k, BEAT * 1.4, .05); note(c2, at + BEAT * k, BEAT * 1.4, .05); });
+      const [bass, c1, c2, ...melody] = song[bar++ % song.length];
+      note(bass, at, beat * 3, .16);
+      [1, 2].forEach(k => { note(c1, at + beat * k, beat * 1.4, .05); note(c2, at + beat * k, beat * 1.4, .05); });
       let t = at;
-      melody.forEach(([n, beats]) => { note(n, t, BEAT * beats + .9, .14); t += BEAT * beats; });
-      at += BEAT * 3;
+      melody.forEach(([n, beats]) => { note(n, t, beat * beats + .9, .14); t += beat * beats; });
+      at += beat * 3;
     }
   };
   const start = () => {
@@ -2577,7 +2587,14 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #mm img,#mm video{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:14px;border:4px solid #fff}
   #mm img{animation:appear var(--t) ease both}
   @keyframes appear{0%{opacity:0;transform:scale(.94)}20%,80%{opacity:1}100%{opacity:0;transform:scale(1.03)}}
-  #mmcap{font-weight:700;font-size:18px;min-height:24px}
+  #mmcap{font-weight:700;font-size:18px;min-height:24px;text-shadow:0 1px 6px #000}
+  .backdrop{position:absolute;inset:-40px;background:center/cover;filter:blur(22px) brightness(.45) saturate(1.2);animation:fade-in 1.2s ease both}
+  @keyframes fade-in{from{opacity:0}}
+  body.lanterns #sky{background:linear-gradient(#0d1033,#2a1c52 55%,#6b2f5f)}
+  body.lanterns #sky::before,body.lanterns #sky b,body.lanterns #sky svg,body.lanterns .hills{display:none}
+  .lantern{position:absolute;bottom:-90px;width:38px;height:50px;text-decoration:none;border-radius:45% 45% 30% 30%;background:linear-gradient(#ffe9a8,#ff9a4d);box-shadow:0 0 26px 10px #ffae5a77;animation:rise linear infinite}
+  .lantern::after{content:"";position:absolute;left:10px;right:10px;bottom:-5px;height:6px;border-radius:3px;background:#b85a2a}
+  @keyframes rise{from{translate:0 0}50%{translate:18px -55vh}to{translate:-6px -115vh}}
 </style>`);
 
 const REEL = [
@@ -2591,8 +2608,32 @@ const REEL = [
   ["Us 💗", [1, 2, 3, 4, 5, 6, 7, 8].map(n => `end-${n}.jpeg`)]
 ];
 
+function backdrop(src) {
+  const el = document.createElement("div");
+  el.className = "backdrop"; el.style.backgroundImage = `url("${src}")`;
+  document.getElementById("sky").append(el);
+  const all = document.querySelectorAll(".backdrop");
+  if (all.length > 2) all[0].remove();
+}
+function lanterns() {
+  clearScene();
+  document.body.classList.add("lanterns");
+  for (let k = 0; k < 11; k++) {
+    const el = document.createElement("u");
+    el.className = "lantern";
+    el.style.cssText = `left:${(k * 37 + 4) % 92}%;animation-duration:${14 + k % 5 * 3}s;animation-delay:${-k * 2.3}s;scale:${.5 + k % 4 * .2}`;
+    document.getElementById("sky").append(el);
+  }
+}
+function clearScene() {
+  document.body.classList.remove("lanterns");
+  document.querySelectorAll(".backdrop,.lantern").forEach(el => el.remove());
+}
+
 function reel() {
   header("Our 2026", "🕛 12:00 AM");
+  clearScene();
+  window.tuneEnding?.(true);
   const slides = REEL.flatMap(([month, files]) => files.map(src => ({ month, src })));
   show(`<p id="mmcap"></p><div id="mm"></div><button class="soft" id="skip">Skip ⏭</button>`);
   const box = $("#mm"), cap = $("#mmcap");
@@ -2610,6 +2651,7 @@ function reel() {
     const img = new Image();
     img.src = src; img.alt = month; img.style.setProperty("--t", ms + "ms");
     box.replaceChildren(img);
+    img.onload = () => img.isConnected && backdrop(img.src);
     if (slides[i]) new Image().src = slides[i].src;
     timer = setTimeout(next, ms);
   };
