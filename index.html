@@ -203,7 +203,14 @@ function ending() {
   header("Happy New Year 🎆", "🕛 12:00 AM");
   party = setInterval(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * .5), 600);
   show(`<div id="letter">${CONFIG.letter.map((l, i) => `<p style="animation-delay:${i * 1.8}s">${l}</p>`).join("")}</div>
-    <input id="wish" placeholder="Type one wish for 2027" maxlength="80" autocomplete="off">
+    <button id="more" style="animation:fade 1s 5s both">One last thing 💗</button>`);
+  $("#more").onclick = () => { clearInterval(party); reel(); };
+}
+function wish() {
+  header("Happy New Year 🎆", "🕛 12:00 AM");
+  clearInterval(party);
+  party = setInterval(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * .5), 600);
+  show(`<h2>One wish for 2027</h2><input id="wish" placeholder="Type one wish for 2027" maxlength="80" autocomplete="off">
     <button id="seal">Seal my wish</button>`);
   $("#seal").onclick = () => {
     const w = $("#wish").value.trim();
@@ -2552,6 +2559,7 @@ function unlock() {
   };
   // phones only allow sound after a tap
   addEventListener("click", () => { if (!off) start(); }, true);
+  window.tuneDuck = quiet => { if (out) out.gain.setTargetAtTime(off || quiet ? 0 : .5, audio.currentTime, .3); };
   btn.addEventListener("click", e => {
     e.stopPropagation();
     off = !off; btn.textContent = off ? "🔇" : "🎵";
@@ -2561,6 +2569,74 @@ function unlock() {
   });
   document.addEventListener("visibilitychange", () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
 })();
+</script>
+<script>
+// the whole year once more, then the Baguio set and the video
+document.head.insertAdjacentHTML("beforeend", `<style>
+  #mm{width:100%;height:min(520px,62dvh);flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  #mm img,#mm video{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:14px;border:4px solid #fff}
+  #mm img{animation:appear var(--t) ease both}
+  @keyframes appear{0%{opacity:0;transform:scale(.94)}20%,80%{opacity:1}100%{opacity:0;transform:scale(1.03)}}
+  #mmcap{font-weight:700;font-size:18px;min-height:24px}
+</style>`);
+
+const REEL = [
+  ["January", ["january.webp"]], ["February", ["feb-airport.webp", "feb-instax.webp"]], ["March", ["march-cake.webp"]],
+  ["April", ["april.webp"]], ["May", ["may.webp", "may2.webp"]],
+  ["June", ["june-road.jpg", "june-lake.jpg", "june-atv.jpg", "june-jump.jpg", "june-nest.jpg", "june-stairs.jpg"]],
+  ["July", ["july-trike.jpg", "july-pines.jpg", "july-grumpy.jpg", "july-kiss.jpg", "july-market.jpg", "july-pout.jpg", "july-jackets.jpg", "july-mirror.jpg"]],
+  ["August", ["aug-grad.webp"]], ["September", ["sept_3.jpeg", "sept_4.jpeg", "sept_1.jpeg", "sept_2.jpeg"]],
+  ["October", ["oct_3.jpeg", "oct_2.jpeg", "oct_5.jpeg", "oct_4.jpeg"]], ["November", ["nov-us.webp"]],
+  ["December", ["dec_1.jpeg", "dec_2.jpeg", "dec_3.jpeg", "dec_4.jpeg", "dec_6.jpeg"]],
+  ["Us 💗", [1, 2, 3, 4, 5, 6, 7, 8].map(n => `end-${n}.jpeg`)]
+];
+
+function reel() {
+  header("Our 2026", "🕛 12:00 AM");
+  const slides = REEL.flatMap(([month, files]) => files.map(src => ({ month, src })));
+  show(`<p id="mmcap"></p><div id="mm"></div><button class="soft" id="skip">Skip ⏭</button>`);
+  const box = $("#mm"), cap = $("#mmcap");
+  // made now, while we still have her tap, so the phone lets it play with sound later
+  const video = document.createElement("video");
+  video.src = "end-video.mp4"; video.playsInline = true; video.preload = "auto"; video.controls = true;
+  video.play().catch(() => {}); video.pause();
+  let i = 0, timer, done = false;
+  const next = () => {
+    clearTimeout(timer);
+    if (!box.isConnected || done) return;
+    if (i >= slides.length) return finale();
+    const { month, src } = slides[i++], ms = month.startsWith("Us") ? 4200 : 3000;
+    cap.textContent = month;
+    const img = new Image();
+    img.src = src; img.alt = month; img.style.setProperty("--t", ms + "ms");
+    box.replaceChildren(img);
+    if (slides[i]) new Image().src = slides[i].src;
+    timer = setTimeout(next, ms);
+  };
+  const finale = () => {
+    done = true; clearTimeout(timer);
+    cap.textContent = "Us 💗";
+    box.replaceChildren(video);
+    $("#skip").remove();
+    window.tuneDuck?.(true);
+    const after = () => {
+      if (!box.isConnected || $("#wishnext")) return;
+      window.tuneDuck?.(false);
+      cap.textContent = "Thank you for 2026, babyyy.";
+      stage.insertAdjacentHTML("beforeend", `<button id="wishnext">Make a wish ✨</button>`);
+      $("#wishnext").onclick = wish;
+    };
+    video.onended = video.onerror = after;
+    video.onplay = () => window.tuneDuck?.(true);
+    video.onpause = () => window.tuneDuck?.(false);
+    video.currentTime = 0;
+    video.play().catch(() => { cap.textContent = "Tap ▶ to play"; });
+    setTimeout(() => video.isConnected && video.paused && after(), 12000); // never leave her stuck
+  };
+  box.onclick = () => { if (!done) next(); };
+  $("#skip").onclick = () => { i = slides.length; next(); };
+  next();
+}
 </script>
 </body>
 </html>
