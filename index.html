@@ -2795,5 +2795,27 @@ function reel() {
   next();
 }
 </script>
+<script>
+// a fade to black with the month's name each time the song changes
+(() => {
+  document.head.insertAdjacentHTML('beforeend', '<style>#curtain{position:fixed;inset:0;z-index:100;background:#000;color:#fff;display:grid;place-items:center;font-size:30px;font-weight:700;opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s}#curtain.on{opacity:1;visibility:visible;transition:opacity .7s}</style>');
+  document.body.insertAdjacentHTML('beforeend', '<div id="curtain" aria-live="polite"></div>');
+  const curtain = document.getElementById('curtain');
+  let busy = false;
+  const fade = (name, start) => () => {
+    if (busy) return;
+    busy = true;
+    curtain.textContent = name; curtain.classList.add('on');
+    setTimeout(() => {
+      start();
+      setTimeout(() => { curtain.classList.remove('on'); busy = false; }, 800);
+    }, 700);
+  };
+  january = fade('January', january); february = fade('February', february); march = fade('March', march);
+  april = fade('April', april); may = fade('May', may); june = fade('June', june); july = fade('July', july);
+  meetFamily = fade('August', meetFamily); sept = fade('September', sept); oct = fade('October', oct);
+  nov = fade('November', nov); dec = fade('December', dec); firsts = fade('A Year of Firsts', firsts);
+})();
+</script>
 </body>
 </html>
