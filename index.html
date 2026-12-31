@@ -2407,7 +2407,7 @@ function longDrive() {
     holes = holes.filter(h => {
       h.y += 6; h.el.style.top = h.y + "px";
       if (!h.hit && h.lane === lane && h.y > H - 100 && h.y < H - 30) {
-        h.hit = true; dist = Math.max(0, dist - 10); moodText.textContent = "Mom: ay! 😵"; msg.textContent = "Slowly lang, love!";
+        h.hit = true; dist = Math.max(0, dist - 10); moodText.textContent = "Mom: ay! 😵"; msg.textContent = "Slowly lang, baby!";
         setTimeout(() => moodText.isConnected && (moodText.textContent = "Mom: comfy 😊"), 1200);
       }
       if (h.y > H + 20) { h.el.remove(); return false; }
