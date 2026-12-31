@@ -132,7 +132,7 @@ const CONFIG = {
 const stage = document.getElementById("stage");
 const $ = s => stage.querySelector(s);
 const show = html => { stage.innerHTML = html; stage.scrollTop = 0; };
-const header = (room, time) => { document.body.classList.toggle("night", time.includes("12:00")); document.getElementById("room").textContent = room; document.getElementById("clock").textContent = time; };
+const header = (room, time) => { document.body.classList.toggle("night", time.includes("12:00")); document.getElementById("room").textContent = room; document.getElementById("clock").textContent = time; window.musicFor?.(room); };
 const plush = (cls = "") => `<div class="plush ${cls}"><img src="${CONFIG.plushPhoto}" alt="The big fluffy one"><i></i><i></i><i></i></div>`;
 const FACES = { sad: "sad.png", pout: "pout.png", happy: "happy.png", hugging: "happy.png" };
 Object.values(FACES).forEach(src => new Image().src = src);
@@ -2561,21 +2561,82 @@ function unlock() {
   };
   const start = () => {
     try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPhone: still audible on silent mode
       audio ||= new (window.AudioContext || window.webkitAudioContext)();
       audio.resume();
       if (!out) { out = audio.createGain(); out.gain.value = .5; out.connect(audio.destination); }
+      if (!master) { master = audio.createGain(); master.connect(audio.destination); }
       if (!timer) { schedule(); timer = setInterval(schedule, 250); }
+      change();
     } catch {}
   };
   // phones only allow sound after a tap
   addEventListener("click", () => { if (!off) start(); }, true);
-  window.tuneDuck = quiet => { if (out) out.gain.setTargetAtTime(off || quiet ? 0 : .5, audio.currentTime, .3); };
+  // one piano cover per month, looping its best part; the music box covers the title and any file that fails
+  const LOOP = { month01: 41.45, month02: 47.1, month03: 52.45, month04: 50.85, month05: 53.05, month06: 59.2, month07: 53.35,
+    month08: 40.05, month09: 58.65, month10: 39.2, month11: 58.15, month12: 42.8, mistletoe: 57.95 };
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const FADE = 2, cache = {};
+  let want = null, voice = null, master, quiet = false;
+  const load = key => cache[key] ||= fetch(`music/${key}.mp3`)
+    .then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(data => new Promise((ok, no) => audio.decodeAudioData(data, ok, no)))
+    .then(buf => {
+      const d = buf.getChannelData(0); let sum = 0, n = 0;
+      for (let i = 0; i < d.length; i += 50) { sum += d[i] * d[i]; n++; }
+      return { buf, vol: Math.min(2, .11 / (Math.sqrt(sum / n) || .11)) }; // even out loud and soft songs
+    });
+  const level = () => {
+    if (!audio || !out) return;
+    master.gain.setTargetAtTime(off || quiet ? 0 : 1, audio.currentTime, .2);
+    out.gain.setTargetAtTime(off || quiet || voice ? 0 : .5, audio.currentTime, .5);
+  };
+  const copy = (v, when) => {
+    const src = audio.createBufferSource(), g = audio.createGain();
+    src.buffer = v.buf;
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(v.vol, when + FADE);
+    g.gain.setValueAtTime(v.vol, when + v.len);
+    g.gain.linearRampToValueAtTime(0, when + v.len + FADE);
+    src.connect(g).connect(v.gain); src.start(when); src.stop(when + v.len + FADE);
+    v.next = when + v.len;
+  };
+  const drop = () => {
+    if (!voice) return;
+    const g = voice.gain, now = audio.currentTime;
+    g.gain.setValueAtTime(1, now); g.gain.linearRampToValueAtTime(0, now + FADE);
+    setTimeout(() => g.disconnect(), FADE * 1000 + 500);
+    voice = null;
+  };
+  const change = () => {
+    if (!audio || !master) return;
+    if (voice?.key === want) return level();
+    if (!want) { drop(); return level(); }
+    const key = want;
+    load(key).then(song => {
+      if (want !== key || voice?.key === key) return;
+      drop();
+      voice = { ...song, key, len: LOOP[key], gain: audio.createGain() };
+      voice.gain.connect(master);
+      copy(voice, audio.currentTime + .05);
+      level();
+      const n = MONTHS.length, i = Number(key.slice(5));
+      if (i) load(i < n ? `month${String(i + 1).padStart(2, "0")}` : "mistletoe").catch(() => {});
+    }).catch(() => { delete cache[key]; if (want === key) { drop(); level(); } });
+  };
+  setInterval(() => { if (voice && audio.currentTime > voice.next - 1) copy(voice, Math.max(voice.next, audio.currentTime)); }, 250);
+  window.musicFor = room => {
+    const i = MONTHS.indexOf(room.split(" ")[0]);
+    want = i >= 0 ? `month${String(i + 1).padStart(2, "0")}` : /Our 2026|New Year/.test(room) ? "mistletoe" : null;
+    change();
+  };
+  window.tuneDuck = q => { quiet = q; level(); };
   btn.addEventListener("click", e => {
     e.stopPropagation();
     off = !off; btn.textContent = off ? "🔇" : "🎵";
     btn.setAttribute("aria-label", off ? "Turn music on" : "Turn music off");
     if (!off) start();
-    if (out) out.gain.setTargetAtTime(off ? 0 : .5, audio.currentTime, .05);
+    level();
   });
   document.addEventListener("visibilitychange", () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
 })();
